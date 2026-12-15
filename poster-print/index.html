@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Art Reference Enlarger v16 — Guided print assembly</title>
+<title>Art Reference Enlarger v19 — Clean outlines</title>
 <style>
 :root{--bg:#f6f5f1;--paper:#fff;--ink:#253330;--sub:#596763;--accent:#17655a;--line:#d9ddd7;--pale:#eaf1ee}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -262,90 +262,39 @@ body.previewOpen{overflow:hidden}
 .trimLegend{font-size:12px;line-height:1.35;color:#65493c;margin:7px 0 2px;display:flex;align-items:center;gap:7px}
 .trimSwatch{width:34px;height:16px;border:1px solid #ad6248;border-radius:2px;flex:none;background:repeating-linear-gradient(135deg,#f2d6c8 0,#f2d6c8 4px,#c88871 5px,#f2d6c8 6px)}
 @media(max-width:530px){.sheetDirections{padding:7px 9px}.assemblyStep{font-size:11px;padding:4px 7px}}
+
+/* v17: non-destructive lightbox tracing preparation */
+.tracePrep{margin:9px 0 10px;padding:9px 11px;border:1px solid #c6d9d1;background:#f3f8f5;border-radius:8px}
+.tracePrep .check{margin:0;font-weight:650;display:flex;align-items:center;gap:7px}
+.tracePrep .smallHelp{margin:5px 0 0}
+.tracePrep [hidden]{display:none!important}
+.tracePrep .traceControls{margin-top:8px}
+.tracePrep details{margin-top:8px}
+.tracePrep summary{cursor:pointer;font-size:12px;color:#315c4e;font-weight:600}
+.traceSliders{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:8px}
+.traceSliders label{display:flex;justify-content:space-between;gap:6px;font-size:12px}
+.traceSliders input{width:100%;margin:2px 0}
+.traceSliders output{font-variant-numeric:tabular-nums;color:#315c4e}
+.tracePresetRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tracePresetRow select{width:auto;flex:1;min-width:155px}
+@media(max-width:530px){.traceSliders{grid-template-columns:1fr 1fr;gap:6px 9px}.tracePrep{padding:8px}}
+
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#17655a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<style>
-/* Practice examples: one discoverable group adjacent to the image. */
-.practiceRefs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:9px 10px;margin:8px 0;border:1px solid #ccdcda;background:#f1f7f6;border-radius:9px;color:#233d40;font:13px system-ui,sans-serif}
-.practiceRefs .refsHeading{font-weight:750;margin-right:4px}
-.practiceRefs button{min-height:30px;padding:5px 9px;font-size:12px;border:1px solid #b8c8c5;border-radius:7px;background:#fff;color:#214c50;font-weight:650;cursor:pointer}
-.practiceRefs button.active{background:#1d686c;color:white;border-color:#1d686c}
-.practiceRefs .refStatus{flex-basis:100%;color:#52676b;font-size:11px;line-height:1.35}
-.practiceRefRights{margin:6px 0 3px!important;font:11px/1.5 system-ui,sans-serif;color:#53696d!important}
-.practiceRefRights summary{cursor:pointer;font-weight:600;color:#315e62}
-.practiceRefRights p{margin:5px 0!important;font-size:11px!important}
-.practiceRefRights a{color:#1a6167}
-#headLightHint{padding:7px 10px;border-radius:7px;background:#fff8e8;border:1px solid #ecdca9;color:#5a513a;font:12px/1.45 system-ui,sans-serif;margin:0 0 7px}
-#headLightHint[hidden]{display:none!important}
-#headLightHint button{font-size:11px;padding:4px 8px;min-height:25px;border:1px solid #beac75;background:white;color:#5b4c29;border-radius:5px;cursor:pointer}
-@media(max-width:600px){.practiceRefs{padding:7px;gap:5px}.practiceRefs button{font-size:11px;padding:5px 7px}.practiceRefs .refsHeading{flex-basis:100%}}
-</style>
-<script>
-/* Copyright-safe real photo: Goose friend (2015), CC0 1.0.
-   https://commons.wikimedia.org/wiki/File:A_photo_with_apples_of_different_color.jpg
-   This optional photo downloads once, then persists in IndexedDB (unless browser data is cleared). */
-window.ArtRefs=(function(){
- const URL_PHOTO='https://upload.wikimedia.org/wikipedia/commons/e/ed/A_photo_with_apples_of_different_color.jpg';
- const DB_NAME='art-tools-practice-images-v1', STORE='photos', KEY='goose-friend-colored-apples';
- function dbOpen(){return new Promise((resolve,reject)=>{
-  if(!('indexedDB' in window))return reject(Error('Local storage unavailable'));
-  const request=indexedDB.open(DB_NAME,1);
-  request.onupgradeneeded=()=>request.result.createObjectStore(STORE);
-  request.onsuccess=()=>resolve(request.result);
-  request.onerror=()=>reject(request.error||Error('Storage error'));
- });}
- async function stored(){const db=await dbOpen();try{return await new Promise((resolve,reject)=>{
-  const r=db.transaction(STORE,'readonly').objectStore(STORE).get(KEY);
-  r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);
- });}finally{db.close();}}
- async function save(blob){const db=await dbOpen();try{await new Promise((resolve,reject)=>{
-  const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(blob,KEY);
-  t.oncomplete=resolve;t.onerror=()=>reject(t.error);
- });}finally{db.close();}}
- async function apple(){
-  let blob=null;
-  try{blob=await stored()}catch(e){console.warn('Image cache read:',e)}
-  if(blob instanceof Blob && blob.size>1000)return blob;
-  if(!navigator.onLine)throw Error('Colored apples needs internet on its first use; choose Cup or Classical head offline.');
-  let response;
-  try{response=await fetch(URL_PHOTO,{mode:'cors',credentials:'omit',cache:'force-cache'})}
-  catch(e){throw Error('Unable to retrieve the CC0 photo. Check your connection, or use the source link below.');}
-  if(!response.ok)throw Error('The Wikimedia image could not be loaded (HTTP '+response.status+').');
-  blob=await response.blob();
-  if(!blob.type.startsWith('image/')||blob.size<1000)throw Error('The photo returned an invalid image file.');
-  try{await save(blob)}catch(e){console.warn('Could not store the photograph for offline access:',e)}
-  return blob;
- }
- function info(kind){const el=document.getElementById('refSelectionNote');if(!el)return;
-  el.textContent=kind==='apples'?'Real photo by Goose friend · CC0 1.0 · saved for offline use after first successful download':
-    kind==='head'?'AI-generated classical head · try More light area in Value Studies':
-    kind==='cup'?'AI-generated cup study · directional light and cast shadow':
-    'Your own image · any copyright remains with its creator';}
- function active(kind){for(const [id,k] of [['stillDemo','cup'],['portraitDemo','head'],['applesDemo','apples'],['sampleCup','cup'],['sampleHead','head'],['sampleApples','apples']]){
-  const b=document.getElementById(id);if(b)b.classList.toggle('active',kind===k);
- }info(kind);}
- function error(msg){const el=document.getElementById('refSelectionNote');if(el)el.textContent=msg;
-  else alert(msg);}
- return {apple,active,error,info};
-})();
-</script>
 </head>
 <body>
-<div class="art-tools-nav" style="padding:8px 16px;font:13px system-ui;background:#e5f0ed;border-bottom:1px solid #ccd9d6"><a style="color:#145d60;text-decoration:none;font-weight:700" href="../index.html">Art tools</a> <span style="color:#647570"> / Poster Printing v17</span></div>
+<div class="art-tools-nav" style="padding:8px 16px;font:13px system-ui;background:#e5f0ed;border-bottom:1px solid #ccd9d6"><a style="color:#145d60;text-decoration:none;font-weight:700" href="../index.html">Art tools</a> <span style="color:#647570"> / Poster Printing v19</span></div>
 <div id="dropOverlay" aria-hidden="true"><div class="dropCard"><strong>Drop image to load it</strong><span>Release your photo anywhere on this page</span></div></div>
-<header><h1>Art Reference Enlarger <span style="font-size:13px;letter-spacing:0;opacity:.7">v17</span></h1><p>Choose the finished size, position the picture, tap the pages you need, then print.</p></header>
+<header><h1>Art Reference Enlarger <span style="font-size:13px;letter-spacing:0;opacity:.7">v19</span></h1><p>Choose the finished size, position the picture, tap the pages you need, then print.</p></header>
 <main class="app-layout">
 <div class="settings-col">
  <section class="compact">
   <h2><span class="num">1</span> Your photograph</h2>
   <input id="upload" type="file" accept="image/*" aria-label="Upload an image">
   <p class="smallHelp">Or drag a photo here, or paste one with Ctrl+V. Photos stay on your device.</p>
-  <div class="practiceRefs"><span class="refsHeading">Practice references</span><button type="button" id="sampleCup">Cup &amp; shadow</button><button type="button" id="sampleHead">Classical head</button><button type="button" id="sampleApples">Colored apples · CC0</button><span id="refSelectionNote" class="refStatus" role="status">Choose a reference, or upload, paste, or drop an image.</span></div><details class="practiceRefRights"><summary>Image sources, copyright, and reuse</summary>
-<p><b>Cup / Classical head:</b> AI-generated practice references supplied for these art tools; not documentary photographs or replicas attributed to a museum. They are not labeled CC0 or public-domain photographs.</p>
-<p><b>Colored apples:</b> real photograph <em>A photo with apples of different color</em>, <b>Goose friend</b>, 21 July 2015, original work, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a> public-domain dedication. <a href="https://commons.wikimedia.org/wiki/File:A_photo_with_apples_of_different_color.jpg" target="_blank" rel="noopener noreferrer">View photo and source record on Wikimedia Commons</a>. Attribution is appreciated but not required by CC0.</p>
-<p><b>Your own images:</b> remain subject to the original creator's copyright. Importing or transforming an image here does not grant permission to redistribute it. The tools process images in your browser; only the optional CC0 reference is fetched from Wikimedia when first selected.</p></details>
+  <div class="row" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;align-items:center"><span class="smallHelp">Practice examples:</span><button type="button" id="sampleCup">Cup</button><button type="button" id="sampleHead">Classical head</button></div>
  </section>
  <section class="compact">
   <h2><span class="num">2</span> Finished drawing size</h2>
@@ -393,6 +342,20 @@ window.ArtRefs=(function(){
     <p class="trimExplanation"><strong>Red dashed cut lines:</strong> Only appear in Print preview / PDF where sheets overlap. Cut away the duplicated strip before assembling the pages. They are not a drawing grid.</p>
    </div>
   </details>
+  <div class="tracePrep" id="tracePrep">
+  <label class="check"><input type="checkbox" id="traceEnabled"> Lightbox tracing assist</label>
+  <div class="traceControls" id="traceControls" hidden>
+   <div class="tracePresetRow"><label for="tracePreset">Preset</label><select id="tracePreset"><option value="lighten">Lighten only</option><option value="hybrid">Pale + edges</option><option value="outline" selected>Outline emphasis</option><option value="custom" disabled>Custom</option></select><button id="traceReset" type="button">Reset preset</button></div>
+   <label class="check" style="margin:4px 0 10px"><input type="checkbox" id="traceCrisp" checked> Extra-sharp outlines</label>
+   <details><summary>Fine-tune tracing</summary><div class="traceSliders">
+    <div><label for="traceLift">Shadow lift <output id="traceLiftVal">94</output></label><input type="range" id="traceLift" min="0" max="100" value="94"></div>
+    <div><label for="traceContrast">Clarity / local contrast <output id="traceContrastVal">70</output></label><input type="range" id="traceContrast" min="0" max="100" value="70"></div>
+    <div><label for="traceEdge">Edge emphasis <output id="traceEdgeVal">92</output></label><input type="range" id="traceEdge" min="0" max="100" value="92"></div>
+    <div><label for="traceDetail">Edge detail <output id="traceDetailVal">32</output></label><input type="range" id="traceDetail" min="0" max="100" value="32"></div>
+   </div><p class="smallHelp">Lower edge detail suppresses grain and texture; higher detail recovers smaller features. Extra-sharp outlines increases separation at retained boundaries without boosting every tiny fluctuation.</p></details>
+   <p class="smallHelp" id="traceStatus">The live preview and exported sheets use the same processed image. Turn assist off to compare with the original.</p>
+  </div>
+ </div>
   <div class="previewWorkspace"><div class="canvasWrap"><canvas id="layoutCanvas" width="800" height="800" tabindex="0" aria-label="Image with printable page tiles. Tap to select pages, drag to reposition, pinch to zoom"></canvas></div>
   <div class="afterPreviewControls"><p id="previewHint" class="previewHint">Drag the photo to reposition · pinch to zoom · tap a page to select/deselect it</p>
   <div class="previewBottom"><span id="zoomReadout" class="smallHelp">Pinch or scroll to zoom</span><button id="quickZoomReset" type="button">Reset view</button><button id="resetCrop" type="button">Restore photo</button></div>
@@ -483,7 +446,7 @@ window.ArtRefs=(function(){
   <button id="previewExport" type="button" class="primary">Save selected print pages as PDF</button>
  </div>
 </div>
-<footer class="foot">Art Reference Enlarger v17 · Based on v09 · Source presets, direct crop, touch gestures, selected-sheet PDF · Earlier versions preserved</footer>
+<footer class="foot">Art Reference Enlarger v16 · Based on v09 · Source presets, direct crop, touch gestures, selected-sheet PDF · Earlier versions preserved</footer>
 <script>
 'use strict';
 const $=s=>document.getElementById(s);
@@ -528,7 +491,7 @@ function config(){const unit=$('unit').value, coef=unit==='cm'?1/2.54:1,shape=$(
  const stepW=usableW-overlap,stepH=usableH-overlap;
  const cols=Math.max(1,Math.ceil((pw-overlap-1e-10)/stepW)),rows=Math.max(1,Math.ceil((ph-overlap-1e-10)/stepH));
  if(cols*rows>120)throw Error('This would use more than 120 pages. Reduce the artwork size or print at a shop.');
- return {pw,ph,shape,paperW,paperH,margin,overlap,usableW,usableH,stepW,stepH,cols,rows,gray:$('gray').checked,grid:$('gridToggle').checked,gridIn:num('gridIn'),registration:$('registration').checked};}
+ return {pw,ph,shape,paperW,paperH,margin,overlap,usableW,usableH,stepW,stepH,cols,rows,trace:traceConfig(),gray:$('gray').checked,grid:$('gridToggle').checked,gridIn:num('gridIn'),registration:$('registration').checked};}
 // A placement separates source cropping from destination layout. The default "contain"
 // uses the ENTIRE source image and fits it inside the artwork area without stretching.
 function getPlacement(conf){
@@ -550,6 +513,92 @@ function getPlacement(conf){
  centerX=(x+cw/2)/iw;centerY=(y+ch/2)/ih;
  return {x:sx+x,y:sy+y,w:cw,h:ch,dx:0,dy:0,dw:conf.pw,dh:conf.ph};
 }
+// Lightbox processing is on the entire source before any crop or tile is rendered.
+// All sheets therefore share identical edge neighborhoods and overlap pixels.
+const tracePresets={lighten:[58,12,0,65],hybrid:[65,55,48,65],outline:[94,70,92,32]};
+const traceIds=['traceLift','traceContrast','traceEdge','traceDetail'];
+let traceLastPreset='outline',traceCache=null,traceInputTimer=null;
+function traceConfig(){return {enabled:$('traceEnabled').checked,mode:traceLastPreset,lift:num('traceLift')/100,contrast:num('traceContrast')/100,edge:num('traceEdge')/100,detail:num('traceDetail')/100,crisp:$('traceCrisp').checked};}
+function traceClamp(v){return Math.max(0,Math.min(1,v));}
+// Separable running box average: O(width * height), independent of radius.
+function traceBlur(a,w,h,r){
+ if(r<1)return a;
+ const tmp=new Float32Array(a.length),out=new Float32Array(a.length),n=2*r+1;
+ for(let y=0;y<h;y++){
+  const base=y*w;let sum=0;
+  for(let k=-r;k<=r;k++)sum+=a[base+Math.max(0,Math.min(w-1,k))];
+  for(let x=0;x<w;x++){tmp[base+x]=sum/n;sum+=a[base+Math.min(w-1,x+r+1)]-a[base+Math.max(0,x-r)];}
+ }
+ for(let x=0;x<w;x++){
+  let sum=0;for(let k=-r;k<=r;k++)sum+=tmp[Math.max(0,Math.min(h-1,k))*w+x];
+  for(let y=0;y<h;y++){out[y*w+x]=sum/n;sum+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x];}
+ }
+ return out;
+}
+function tracingImage(t){
+ if(!t||!t.enabled)return {source:img,width:img.naturalWidth,height:img.naturalHeight};
+ const key=JSON.stringify(t);
+ if(traceCache&&traceCache.img===img&&traceCache.key===key)return traceCache.result;
+ // Limit large photographs for memory safety; normal mode retains original resolution.
+ const iw=img.naturalWidth,ih=img.naturalHeight;
+ const scale=Math.min(1,4200/Math.max(iw,ih),Math.sqrt(8000000/(iw*ih)));
+ const w=Math.max(1,Math.round(iw*scale)),h=Math.max(1,Math.round(ih*scale));
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const c=canvas.getContext('2d',{willReadFrequently:true});c.fillStyle='#fff';c.fillRect(0,0,w,h);c.drawImage(img,0,0,w,h);
+ const data=c.getImageData(0,0,w,h),d=data.data,n=w*h,gray=new Float32Array(n);
+ const gamma=1-.70*t.lift;
+ for(let i=0,j=0;i<n;i++,j+=4){const y=(.2126*d[j]+.7152*d[j+1]+.0722*d[j+2])/255;gray[i]=Math.pow(y,gamma);}
+ const broadRadius=Math.max(2,Math.round(Math.min(w,h)*.023));
+ const mean=t.contrast>0?traceBlur(gray,w,h,broadRadius):gray;
+ const unit=Math.max(1,Math.min(w,h)/850);
+ // Smooth the source before measuring edges; avoid treating paper grain as contour.
+ const outline=t.mode==='outline';
+ const fineRadius=Math.max(0,Math.round((1-t.detail)*(outline?4.2:3.2)*unit));
+ const smooth=t.edge>0?traceBlur(traceBlur(gray,w,h,fineRadius),w,h,Math.round(fineRadius*.6)):gray;
+ const step=Math.max(1,Math.round((.85+(1-t.detail)*1.25)*unit));
+ const floor=(outline?.91:.80)*t.lift;
+ const toneSource=outline&&t.edge>0?smooth:gray;
+ const threshold=(outline?.016:.009)+(1-t.detail)*(outline?.045:.022);
+ const edgeWindow=t.crisp?(outline?.105:.15):.22;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x,j=4*i;
+  const tone=traceClamp(toneSource[i]+t.contrast*1.65*(toneSource[i]-mean[i]));
+  let v=floor+(1-floor)*tone;
+  if(t.edge>0){
+   const l=smooth[y*w+Math.max(0,x-step)],r=smooth[y*w+Math.min(w-1,x+step)];
+   const u=smooth[Math.max(0,y-step)*w+x],b=smooth[Math.min(h-1,y+step)*w+x];
+   const grad=Math.hypot(r-l,b-u);
+   // Smooth threshold: weak residual edges disappear, stronger edges remain dark.
+   const q=traceClamp((grad-threshold)/edgeWindow);
+   const e=q*q*(3-2*q);
+   v-=t.edge*(t.crisp?.98:.78)*e;
+  }
+  v=traceClamp(v);
+  if(t.mode==='lighten'&&t.edge===0){
+   const orig=(.2126*d[j]+.7152*d[j+1]+.0722*d[j+2])/255;
+   const fade=orig<.999?traceClamp((v-orig)/(1-orig)):0;
+   if(v>=orig){for(let k=0;k<3;k++)d[j+k]=Math.round(d[j+k]+(255-d[j+k])*fade);}
+   else {const ratio=orig>0?v/orig:1;for(let k=0;k<3;k++)d[j+k]=Math.round(d[j+k]*ratio);}
+  }else d[j]=d[j+1]=d[j+2]=Math.round(v*255);
+  d[j+3]=255;
+ }
+ c.putImageData(data,0,0);
+ const result={source:canvas,width:w,height:h};traceCache={img,key,result};
+ $('traceStatus').textContent='Preview and PDF use the same processed image. Turn assist off to compare with the original.'+(scale<1?' Large source processed at '+w+' × '+h+' px.':'');
+ return result;
+}
+function traceReadouts(){for(const id of traceIds)$(id+'Val').textContent=$(id).value;}
+function traceApplyPreset(p){traceLastPreset=p;for(let i=0;i<traceIds.length;i++)$(traceIds[i]).value=tracePresets[p][i];$('tracePreset').value=p;$('traceCrisp').checked=p==='outline';traceReadouts();}
+function traceChanged(immediate=false){traceReadouts();clearTimeout(traceInputTimer);resetGenerated();if(immediate)refresh();else traceInputTimer=setTimeout(refresh,130);}
+function initTracing(){
+ $('traceEnabled').addEventListener('change',()=>{$('traceControls').hidden=!$('traceEnabled').checked;traceChanged(true)});
+ $('tracePreset').addEventListener('change',()=>{const p=$('tracePreset').value;if(tracePresets[p]){traceApplyPreset(p);traceChanged(true)}});
+ $('traceReset').addEventListener('click',()=>{traceApplyPreset(traceLastPreset);traceChanged(true)});
+ $('traceCrisp').addEventListener('change',()=>traceChanged(true));
+ for(const id of traceIds){$(id).addEventListener('input',()=>{$('tracePreset').value='custom';traceChanged()});$(id).addEventListener('change',()=>traceChanged(true));}
+ traceApplyPreset('outline');
+}
+
 function paintPlaced(context,conf,place,x,y,W,H){
  // Source selection's ellipse is transformed with the photo. It is distinct
  // from the finished artwork boundary, which is controlled separately.
@@ -567,7 +616,9 @@ function paintPlaced(context,conf,place,x,y,W,H){
   const rx=(sourceCrop.w*iw/2)/place.w*dw,ry=(sourceCrop.h*ih/2)/place.h*dh;
   context.beginPath();context.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);context.clip();
  }
- context.drawImage(img,place.x,place.y,place.w,place.h,dx,dy,dw,dh);
+ const prepared=tracingImage(conf.trace);
+ const sx=prepared.width/img.naturalWidth,sy=prepared.height/img.naturalHeight;
+ context.drawImage(prepared.source,place.x*sx,place.y*sy,place.w*sx,place.h*sy,dx,dy,dw,dh);
  context.restore();
 }
 function clipArtwork(ctx,conf,x,y,W,H){
@@ -812,7 +863,6 @@ let imageLoadSeq=0;
 function showFileError(text){const m=$('message');m.textContent=text;m.className='error';m.dataset.error='yes';}
 function validImageFile(file){return file && (file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|avif|tiff?)$/i.test(file.name||''));}
 function loadImageFile(file,source='file'){
- if(source!=='example')ArtRefs.active('user');
  if(!file)return;
  if(!validImageFile(file)){showFileError('Please use an image file (such as JPG, PNG, or WebP).');return;}
  const seq=++imageLoadSeq;
@@ -821,7 +871,7 @@ function loadImageFile(file,source='file'){
  photo.onload=()=>{
    URL.revokeObjectURL(url);
    if(seq!==imageLoadSeq)return; // Ignore any older file that finished loading late.
-   img=photo;
+   img=photo;traceCache=null;
    fileStem=source==='paste'?'pasted-reference':(file.name||'art-reference').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,40)||'art-reference';
    sourceCrop={x:0,y:0,w:1,h:1};sourceCropShape='rect';selectedAreaClip=null;cropDraft=null;cropDraftShape='rect';viewMode='position';resetPosition();selectionMode='image';selectionLayout='';
    refresh();
@@ -837,11 +887,10 @@ function openExample(which){
  const raw=atob(which==='head'?DEMO_HEAD_B64:DEMO_CUP_B64);
  const bytes=new Uint8Array(raw.length);
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
- loadImageFile(new File([bytes],which==='head'?'classical-head-practice.jpg':'cup-shadow-practice.jpg',{type:'image/jpeg'}),'example');ArtRefs.active(which==='head'?'head':'cup');
+ loadImageFile(new File([bytes],which==='head'?'classical-head-practice.jpg':'cup-shadow-practice.jpg',{type:'image/jpeg'}),'example');
 }
 $('sampleCup').addEventListener('click',()=>openExample('cup'));
 $('sampleHead').addEventListener('click',()=>openExample('head'));
-$('sampleApples').addEventListener('click',async()=>{try{const blob=await ArtRefs.apple();loadImageFile(new File([blob],'colored-apples-goose-friend-cc0.jpg',{type:blob.type||'image/jpeg'}),'example');ArtRefs.active('apples')}catch(e){ArtRefs.error(e.message)}});
 $('upload').addEventListener('change',e=>{
  const file=e.target.files&&e.target.files[0];
  if(file)loadImageFile(file,'file');
@@ -1516,7 +1565,7 @@ $('download').addEventListener('click',async()=>{if(!img||!selectedTiles.size)re
  const [col,row]=wanted[i];msg.textContent=`Creating ${tileKey(col,row)} (${i+1} of ${wanted.length} selected sheets)…`;
  await new Promise(r=>setTimeout(r,0));const data=await makePageImage(conf,place,col,row);pages.push({data,width:Math.round(conf.paperW*180),height:Math.round(conf.paperH*180)});
  }
- const blob=makePDF(pages,conf.paperW,conf.paperH);resetGenerated();generatedPDF=blob;generatedPDFURL=URL.createObjectURL(blob);generatedPDFName=`${fileStem}_${conf.shape}_${num('w')}x${conf.shape==='circle'?num('w'):num('h')}${$('unit').value}_crop-${sourceCropShape}_tiled.pdf`;const a=document.createElement('a');a.href=generatedPDFURL;a.download=generatedPDFName;document.body.append(a);a.click();a.remove();$('sharePdf').disabled=false;$('openPdf').disabled=false;msg.textContent=`PDF created: ${pages.length} pages (${wanted.length} selected photo sheets${$('assemblyPage').checked?' + assembly guide':''}). Print at Actual Size (100%).`;
+ const blob=makePDF(pages,conf.paperW,conf.paperH);resetGenerated();generatedPDF=blob;generatedPDFURL=URL.createObjectURL(blob);generatedPDFName=`${fileStem}_${conf.shape}_${num('w')}x${conf.shape==='circle'?num('w'):num('h')}${$('unit').value}_crop-${sourceCropShape}${conf.trace.enabled?'_tracing':''}_tiled.pdf`;const a=document.createElement('a');a.href=generatedPDFURL;a.download=generatedPDFName;document.body.append(a);a.click();a.remove();$('sharePdf').disabled=false;$('openPdf').disabled=false;msg.textContent=`PDF created: ${pages.length} pages (${wanted.length} selected photo sheets${$('assemblyPage').checked?' + assembly guide':''}). Print at Actual Size (100%).`;
  }catch(e){console.error(e);msg.textContent='Export error: '+e.message;msg.className='error'}finally{button.textContent='Download selected sheets PDF';button.disabled=!img||selectedTiles.size===0}});
 
 // v10 quick crop presets use the ORIGINAL uploaded photograph and a centered aspect crop.
@@ -1666,7 +1715,7 @@ $('resetCrop').addEventListener('click',()=>{sourceCrop={x:0,y:0,w:1,h:1};source
 $('showSheetGuides').addEventListener('change',()=>refresh());
 $('showCenterGuides').addEventListener('change',()=>refresh());
 $('rotateArtwork').addEventListener('click',()=>{if($('shape').value==='circle')return;const w=$('w').value; $('w').value=$('h').value;$('h').value=w;setCustom();resetPosition();refresh();});
-rebuildPresets(7);refresh();
+initTracing();rebuildPresets(7);refresh();
 </script>
 <script>
 // Offline capability: only report ready after the main page is in cache.
