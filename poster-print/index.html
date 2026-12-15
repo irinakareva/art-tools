@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Art Reference Enlarger v19 — Clean outlines</title>
+<title>Art Reference Enlarger v20 — Lightbox tracing</title>
 <style>
 :root{--bg:#f6f5f1;--paper:#fff;--ink:#253330;--sub:#596763;--accent:#17655a;--line:#d9ddd7;--pale:#eaf1ee}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -285,9 +285,9 @@ body.previewOpen{overflow:hidden}
 <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
-<div class="art-tools-nav" style="padding:8px 16px;font:13px system-ui;background:#e5f0ed;border-bottom:1px solid #ccd9d6"><a style="color:#145d60;text-decoration:none;font-weight:700" href="../index.html">Art tools</a> <span style="color:#647570"> / Poster Printing v19</span></div>
+<div class="art-tools-nav" style="padding:8px 16px;font:13px system-ui;background:#e5f0ed;border-bottom:1px solid #ccd9d6"><a style="color:#145d60;text-decoration:none;font-weight:700" href="../index.html">Art tools</a> <span style="color:#647570"> / Poster Printing v20</span></div>
 <div id="dropOverlay" aria-hidden="true"><div class="dropCard"><strong>Drop image to load it</strong><span>Release your photo anywhere on this page</span></div></div>
-<header><h1>Art Reference Enlarger <span style="font-size:13px;letter-spacing:0;opacity:.7">v19</span></h1><p>Choose the finished size, position the picture, tap the pages you need, then print.</p></header>
+<header><h1>Art Reference Enlarger <span style="font-size:13px;letter-spacing:0;opacity:.7">v20</span></h1><p>Choose the finished size, position the picture, tap the pages you need, then print.</p></header>
 <main class="app-layout">
 <div class="settings-col">
  <section class="compact">
@@ -346,13 +346,13 @@ body.previewOpen{overflow:hidden}
   <label class="check"><input type="checkbox" id="traceEnabled"> Lightbox tracing assist</label>
   <div class="traceControls" id="traceControls" hidden>
    <div class="tracePresetRow"><label for="tracePreset">Preset</label><select id="tracePreset"><option value="lighten">Lighten only</option><option value="hybrid">Pale + edges</option><option value="outline" selected>Outline emphasis</option><option value="custom" disabled>Custom</option></select><button id="traceReset" type="button">Reset preset</button></div>
-   <label class="check" style="margin:4px 0 10px"><input type="checkbox" id="traceCrisp" checked> Extra-sharp outlines</label>
+   <label class="check" style="margin:4px 0 10px"><input type="checkbox" id="traceCrisp"> Extra-sharp outlines</label>
    <details><summary>Fine-tune tracing</summary><div class="traceSliders">
-    <div><label for="traceLift">Shadow lift <output id="traceLiftVal">94</output></label><input type="range" id="traceLift" min="0" max="100" value="94"></div>
-    <div><label for="traceContrast">Clarity / local contrast <output id="traceContrastVal">70</output></label><input type="range" id="traceContrast" min="0" max="100" value="70"></div>
-    <div><label for="traceEdge">Edge emphasis <output id="traceEdgeVal">92</output></label><input type="range" id="traceEdge" min="0" max="100" value="92"></div>
-    <div><label for="traceDetail">Edge detail <output id="traceDetailVal">32</output></label><input type="range" id="traceDetail" min="0" max="100" value="32"></div>
-   </div><p class="smallHelp">Lower edge detail suppresses grain and texture; higher detail recovers smaller features. Extra-sharp outlines increases separation at retained boundaries without boosting every tiny fluctuation.</p></details>
+    <div><label for="traceLift">Shadow lift <output id="traceLiftVal">92</output></label><input type="range" id="traceLift" min="0" max="100" value="92"></div>
+    <div><label for="traceContrast">Clarity / local contrast <output id="traceContrastVal">62</output></label><input type="range" id="traceContrast" min="0" max="100" value="62"></div>
+    <div><label for="traceEdge">Edge emphasis <output id="traceEdgeVal">84</output></label><input type="range" id="traceEdge" min="0" max="100" value="84"></div>
+    <div><label for="traceDetail">Edge detail <output id="traceDetailVal">48</output></label><input type="range" id="traceDetail" min="0" max="100" value="48"></div>
+   </div><p class="smallHelp">More clarity separates nearby tones, even in shadows. Lower edge detail suppresses small texture. Extra-sharp outlines increases edge darkness without changing edge detection.</p></details>
    <p class="smallHelp" id="traceStatus">The live preview and exported sheets use the same processed image. Turn assist off to compare with the original.</p>
   </div>
  </div>
@@ -515,7 +515,7 @@ function getPlacement(conf){
 }
 // Lightbox processing is on the entire source before any crop or tile is rendered.
 // All sheets therefore share identical edge neighborhoods and overlap pixels.
-const tracePresets={lighten:[58,12,0,65],hybrid:[65,55,48,65],outline:[94,70,92,32]};
+const tracePresets={lighten:[58,12,0,65],hybrid:[65,55,48,65],outline:[92,62,84,48]};
 const traceIds=['traceLift','traceContrast','traceEdge','traceDetail'];
 let traceLastPreset='outline',traceCache=null,traceInputTimer=null;
 function traceConfig(){return {enabled:$('traceEnabled').checked,mode:traceLastPreset,lift:num('traceLift')/100,contrast:num('traceContrast')/100,edge:num('traceEdge')/100,detail:num('traceDetail')/100,crisp:$('traceCrisp').checked};}
@@ -551,27 +551,22 @@ function tracingImage(t){
  const broadRadius=Math.max(2,Math.round(Math.min(w,h)*.023));
  const mean=t.contrast>0?traceBlur(gray,w,h,broadRadius):gray;
  const unit=Math.max(1,Math.min(w,h)/850);
- // Smooth the source before measuring edges; avoid treating paper grain as contour.
- const outline=t.mode==='outline';
- const fineRadius=Math.max(0,Math.round((1-t.detail)*(outline?4.2:3.2)*unit));
- const smooth=t.edge>0?traceBlur(traceBlur(gray,w,h,fineRadius),w,h,Math.round(fineRadius*.6)):gray;
- const step=Math.max(1,Math.round((.85+(1-t.detail)*1.25)*unit));
- const floor=(outline?.91:.80)*t.lift;
- const toneSource=outline&&t.edge>0?smooth:gray;
- const threshold=(outline?.016:.009)+(1-t.detail)*(outline?.045:.022);
- const edgeWindow=t.crisp?(outline?.105:.15):.22;
+ const fineRadius=Math.round((1-t.detail)*3.2*unit);
+ const smooth=t.edge>0?traceBlur(gray,w,h,fineRadius):gray;
+ const step=Math.max(1,Math.round((.65+(1-t.detail)*1.7)*unit));
+ const floor=.80*t.lift;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=y*w+x,j=4*i;
-  const tone=traceClamp(toneSource[i]+t.contrast*1.65*(toneSource[i]-mean[i]));
+  const tone=traceClamp(gray[i]+t.contrast*1.65*(gray[i]-mean[i]));
   let v=floor+(1-floor)*tone;
   if(t.edge>0){
    const l=smooth[y*w+Math.max(0,x-step)],r=smooth[y*w+Math.min(w-1,x+step)];
    const u=smooth[Math.max(0,y-step)*w+x],b=smooth[Math.min(h-1,y+step)*w+x];
    const grad=Math.hypot(r-l,b-u);
-   // Smooth threshold: weak residual edges disappear, stronger edges remain dark.
-   const q=traceClamp((grad-threshold)/edgeWindow);
-   const e=q*q*(3-2*q);
-   v-=t.edge*(t.crisp?.98:.78)*e;
+   // Gentle soft threshold removes small fluctuations. Edge weight is based on
+   // the shadow-lifted signal, before fading the base towards white.
+   const e=traceClamp((grad-.009)/.17);
+   v=1-(1-v)-t.edge*(t.crisp?.88:.74)*Math.pow(e,.70);
   }
   v=traceClamp(v);
   if(t.mode==='lighten'&&t.edge===0){
@@ -588,12 +583,12 @@ function tracingImage(t){
  return result;
 }
 function traceReadouts(){for(const id of traceIds)$(id+'Val').textContent=$(id).value;}
-function traceApplyPreset(p){traceLastPreset=p;for(let i=0;i<traceIds.length;i++)$(traceIds[i]).value=tracePresets[p][i];$('tracePreset').value=p;$('traceCrisp').checked=p==='outline';traceReadouts();}
+function traceApplyPreset(p){traceLastPreset=p;for(let i=0;i<traceIds.length;i++)$(traceIds[i]).value=tracePresets[p][i];$('tracePreset').value=p;traceReadouts();}
 function traceChanged(immediate=false){traceReadouts();clearTimeout(traceInputTimer);resetGenerated();if(immediate)refresh();else traceInputTimer=setTimeout(refresh,130);}
 function initTracing(){
  $('traceEnabled').addEventListener('change',()=>{$('traceControls').hidden=!$('traceEnabled').checked;traceChanged(true)});
  $('tracePreset').addEventListener('change',()=>{const p=$('tracePreset').value;if(tracePresets[p]){traceApplyPreset(p);traceChanged(true)}});
- $('traceReset').addEventListener('click',()=>{traceApplyPreset(traceLastPreset);traceChanged(true)});
+ $('traceReset').addEventListener('click',()=>{traceApplyPreset(traceLastPreset);$('traceCrisp').checked=false;traceChanged(true)});
  $('traceCrisp').addEventListener('change',()=>traceChanged(true));
  for(const id of traceIds){$(id).addEventListener('input',()=>{$('tracePreset').value='custom';traceChanged()});$(id).addEventListener('change',()=>traceChanged(true));}
  traceApplyPreset('outline');
