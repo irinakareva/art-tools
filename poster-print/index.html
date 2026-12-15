@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Art Reference Enlarger v20 — Lightbox tracing</title>
+<title>Art Reference Enlarger v22 — Mask editor</title>
 <style>
 :root{--bg:#f6f5f1;--paper:#fff;--ink:#253330;--sub:#596763;--accent:#17655a;--line:#d9ddd7;--pale:#eaf1ee}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -280,22 +280,26 @@ body.previewOpen{overflow:hidden}
 @media(max-width:530px){.traceSliders{grid-template-columns:1fr 1fr;gap:6px 9px}.tracePrep{padding:8px}}
 
 
-
-/* v21: optional brush/lasso erase mask for ignored areas */
-.maskPrep{margin:9px 0 10px;padding:9px 11px;border:1px solid #cfdad4;background:#f8fbf9;border-radius:8px}
-.maskPrep .check{margin:0;font-weight:650;display:flex;align-items:center;gap:7px}
-.maskPrep .smallHelp{margin:5px 0 0}
-.maskPrep [hidden]{display:none!important}
-.maskPrep .maskControls{margin-top:8px}
-.maskToolbar,.maskModeRow,.maskActionsRow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.maskToolbar button,.maskModeRow button,.maskActionsRow button{font-size:12px;padding:8px 10px}
-.maskToolbar button.active,.maskModeRow button.active{color:#fff;background:var(--accent);border-color:var(--accent)}
-.maskSizeRow{margin:8px 0 0}
-.maskSizeRow label{display:flex;justify-content:space-between;gap:8px;font-size:12px}
-.maskSizeRow input{width:100%;margin-top:4px}
-.maskBanner{font-size:12px;line-height:1.4;color:#315446;background:#eef5f1;border:1px solid #d7e4dc;padding:7px 9px;border-radius:7px;margin:7px 0 0}
-@media(max-width:530px){.maskPrep{padding:8px}.maskToolbar button,.maskModeRow button,.maskActionsRow button{flex:1}}
-
+/* Dedicated masking workspace: independent of artwork placement. */
+.maskEntry{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 10px}
+.maskEntry button{padding:9px 13px;font-size:13px}
+.maskEntry .smallHelp{margin:0;flex:1;min-width:160px}
+.maskModal[hidden]{display:none!important}
+.maskModal{position:fixed;inset:0;z-index:6000;background:#f7faf8;display:flex;flex-direction:column;box-sizing:border-box;padding:10px 16px;gap:8px;overscroll-behavior:contain}
+.maskHead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.maskHead h2{margin:0;font-size:20px;color:#233a30}
+.maskHead button{background:var(--accent);color:white;border-color:var(--accent);padding:10px 22px}
+.maskTools{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px}
+.maskGroup{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.maskGroup button{font-size:13px;padding:8px 10px;min-width:40px}
+.maskGroup button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.maskGroup label,.maskZoomLabel{font-size:12px;color:#345549;white-space:nowrap}
+#maskBrushSize{width:125px;margin:0}
+.maskStage{position:relative;min-height:0;flex:1;overflow:hidden;border:1px solid #bfccc2;border-radius:9px;background:#dce3dd;touch-action:none}
+#maskEditorCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
+.maskInstructions{font-size:12px;color:#466156;margin:0;line-height:1.4}
+body.maskOpen{overflow:hidden}
+@media(max-width:600px){.maskModal{padding:8px;gap:6px}.maskHead h2{font-size:16px}.maskTools{gap:5px 8px}.maskGroup button{padding:7px;font-size:12px}#maskBrushSize{width:92px}.maskInstructions{font-size:11px}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#17655a">
@@ -304,7 +308,7 @@ body.previewOpen{overflow:hidden}
 <body>
 <div class="art-tools-nav" style="padding:8px 16px;font:13px system-ui;background:#e5f0ed;border-bottom:1px solid #ccd9d6"><a style="color:#145d60;text-decoration:none;font-weight:700" href="../index.html">Art tools</a> <span style="color:#647570"> / Poster Printing v20</span></div>
 <div id="dropOverlay" aria-hidden="true"><div class="dropCard"><strong>Drop image to load it</strong><span>Release your photo anywhere on this page</span></div></div>
-<header><h1>Art Reference Enlarger <span style="font-size:13px;letter-spacing:0;opacity:.7">v20</span></h1><p>Choose the finished size, position the picture, tap the pages you need, then print.</p></header>
+<header><h1>Art Reference Enlarger <span style="font-size:13px;letter-spacing:0;opacity:.7">v22</span></h1><p>Choose the finished size, position the picture, tap the pages you need, then print.</p></header>
 <main class="app-layout">
 <div class="settings-col">
  <section class="compact">
@@ -373,15 +377,7 @@ body.previewOpen{overflow:hidden}
    <p class="smallHelp" id="traceStatus">The live preview and exported sheets use the same processed image. Turn assist off to compare with the original.</p>
   </div>
  </div>
-  <div class="maskPrep" id="maskPrep">
-  <label class="check"><input type="checkbox" id="maskEdit"> Edit ignored areas</label>
-  <div class="maskControls" id="maskControls" hidden>
-   <div class="maskToolbar"><button id="maskBrushTool" type="button" class="active">Brush</button><button id="maskLassoTool" type="button">Lasso</button><button id="maskEraseMode" type="button" class="active">Erase</button><button id="maskRestoreMode" type="button">Restore</button></div>
-   <div class="maskSizeRow"><label for="maskBrush">Brush diameter on preview <output id="maskBrushVal">36</output> px</label><input type="range" id="maskBrush" min="6" max="140" step="1" value="36"></div>
-   <div class="maskActionsRow"><button id="maskUndo" type="button">Undo last</button><button id="maskClear" type="button">Reset erased areas</button></div>
-   <p class="maskBanner">Lightbox tracing is applied first. Then these brush or lasso edits remove areas you do not care about. Erased areas stay white in the preview and PDF until you reset them.</p>
-  </div>
- </div>
+  <div class="maskEntry"><button id="openMaskEditor" type="button" disabled>Edit ignored areas</button><p id="maskSummary" class="smallHelp">Erase unwanted areas in a separate, zoomable workspace.</p></div>
   <div class="previewWorkspace"><div class="canvasWrap"><canvas id="layoutCanvas" width="800" height="800" tabindex="0" aria-label="Image with printable page tiles. Tap to select pages, drag to reposition, pinch to zoom"></canvas></div>
   <div class="afterPreviewControls"><p id="previewHint" class="previewHint">Drag the photo to reposition · pinch to zoom · tap a page to select/deselect it</p>
   <div class="previewBottom"><span id="zoomReadout" class="smallHelp">Pinch or scroll to zoom</span><button id="quickZoomReset" type="button">Reset view</button><button id="resetCrop" type="button">Restore photo</button></div>
@@ -405,6 +401,19 @@ body.previewOpen{overflow:hidden}
  <div id="tileChoices"></div>
 </div>
 </main>
+<div id="maskEditorModal" class="maskModal" hidden role="dialog" aria-modal="true" aria-labelledby="maskEditorTitle">
+ <div class="maskHead"><h2 id="maskEditorTitle">Edit ignored areas</h2><button id="maskDone" type="button">Done</button></div>
+ <div class="maskTools">
+  <div class="maskGroup" aria-label="Mask tool"><button id="maskBrushTool" type="button">Brush</button><button id="maskLassoTool" type="button">Lasso</button><button id="maskPanTool" type="button">Pan</button></div>
+  <div class="maskGroup" aria-label="Erase or restore"><button id="maskEraseMode" type="button">Erase</button><button id="maskRestoreMode" type="button">Restore</button></div>
+  <div class="maskGroup"><label for="maskBrushSize">Brush <output id="maskBrushValue">36</output> px</label><input id="maskBrushSize" type="range" min="4" max="180" value="36"></div>
+  <div class="maskGroup" aria-label="Editor zoom"><button id="maskZoomOut" type="button" aria-label="Zoom out">−</button><span id="maskZoomLabel" class="maskZoomLabel">100%</span><button id="maskZoomIn" type="button" aria-label="Zoom in">+</button><button id="maskFit" type="button">Fit</button></div>
+  <div class="maskGroup"><button id="maskUndo" type="button">Undo</button><button id="maskClear" type="button">Reset erased areas</button></div>
+ </div>
+ <p id="maskInstructions" class="maskInstructions">Brush or lasso over unwanted details. Scroll to zoom; use Pan or hold Space and drag to move. Zoom is for editing only.</p>
+ <div id="maskStage" class="maskStage"><canvas id="maskEditorCanvas" tabindex="0" aria-label="Zoomable reference image for erasing and restoring details"></canvas></div>
+ <p class="maskInstructions">Showing the full source reference, with the current lightbox settings. Erased areas print white. The mask follows the image when you crop, resize or reposition it.</p>
+</div>
 <div id="printPreviewModal" class="printPreviewModal" hidden role="dialog" aria-modal="true" aria-label="Print preview">
  <div class="previewDialog">
   <div class="previewDialogHead"><strong>Print preview</strong><button id="previewClose" type="button" aria-label="Close print preview">Close ×</button></div>
@@ -472,7 +481,7 @@ body.previewOpen{overflow:hidden}
   <button id="previewExport" type="button" class="primary">Save selected print pages as PDF</button>
  </div>
 </div>
-<footer class="foot">Art Reference Enlarger v21 · Based on v09 · Source presets, direct crop, touch gestures, erase-mask editing, selected-sheet PDF · Earlier versions preserved</footer>
+<footer class="foot">Art Reference Enlarger v22 · Lightbox tracing, mask editor, selected-sheet PDF</footer>
 <script>
 'use strict';
 const $=s=>document.getElementById(s);
@@ -483,7 +492,6 @@ let containX=.5,containY=.5,freeX=.5,freeY=.5,selectedTiles=new Set(),selectionM
 let selectedAreaClip=null; // optional target rectangle when user explicitly chooses Fill selected sheets
 let viewMode='position',sourceCrop={x:0,y:0,w:1,h:1},sourceCropShape='rect',cropDraft=null,cropDraftShape='rect',cropDrawNew=false,previewDrag=null;
 let manualDestCrop=null;
-let maskActions=[],maskCanvas=null,maskCtx=null,maskCursor=null,maskTool='brush',maskMode='erase';
 const layoutCanvas=$('layoutCanvas'), lctx=layoutCanvas.getContext('2d');
 const sizes={letterP:[8.5,11],letterL:[11,8.5],a4P:[210/25.4,297/25.4],a4L:[297/25.4,210/25.4]};
 // A preset specifies the FINAL ARTWORK size. Printer paper is selected separately.
@@ -621,147 +629,139 @@ function initTracing(){
  traceApplyPreset('outline');
 }
 
-
-function maskScale(){
- if(!maskCanvas||!img)return {x:1,y:1};
- return {x:maskCanvas.width/img.naturalWidth,y:maskCanvas.height/img.naturalHeight};
+// Mask is stored in source-image coordinates, not in page or editor coordinates.
+let maskHistory=[], maskCanvas=null, maskCtx=null;
+let editorPrepared=null,editorGray=false,editorTool='brush',editorMode='erase';
+let editorView={scale:1,fit:1,x:0,y:0,w:0,h:0,dpr:1},editorDrag=null,editorHover=null,editorSpace=false,editorFrame=0;
+const editorCanvas=$('maskEditorCanvas'),editorCtx=editorCanvas.getContext('2d');
+function resetImageMask(){maskHistory=[];maskCanvas=null;maskCtx=null;editorPrepared=null;editorDrag=null;editorHover=null;}
+function ensureMask(){
+ if(!img)return null;
+ if(maskCanvas)return maskCanvas;
+ const iw=img.naturalWidth,ih=img.naturalHeight;
+ const scale=Math.min(1,4200/Math.max(iw,ih),Math.sqrt(8000000/(iw*ih)));
+ maskCanvas=document.createElement('canvas');maskCanvas.width=Math.max(1,Math.round(iw*scale));maskCanvas.height=Math.max(1,Math.round(ih*scale));
+ maskCtx=maskCanvas.getContext('2d');return maskCanvas;
 }
-function ensureMaskCanvas(){
- if(!img){maskCanvas=null;maskCtx=null;return null;}
- const maxDim=2048;
- const scale=Math.min(1,maxDim/Math.max(img.naturalWidth,img.naturalHeight));
- const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
- if(maskCanvas&&maskCanvas.width===w&&maskCanvas.height===h)return maskCanvas;
- maskCanvas=document.createElement('canvas');maskCanvas.width=w;maskCanvas.height=h;
- maskCtx=maskCanvas.getContext('2d');
- rebuildMaskCanvas();
- return maskCanvas;
+function paintMaskAction(a){
+ if(!ensureMask())return;
+ if(a.tool==='reset'){maskCtx.clearRect(0,0,maskCanvas.width,maskCanvas.height);return;}
+ if(!a.points.length)return;
+ const sx=maskCanvas.width/img.naturalWidth,sy=maskCanvas.height/img.naturalHeight;
+ maskCtx.save();maskCtx.setTransform(sx,0,0,sy,0,0);
+ maskCtx.globalCompositeOperation=a.mode==='restore'?'destination-out':'source-over';
+ maskCtx.fillStyle='#fff';maskCtx.strokeStyle='#fff';maskCtx.lineCap='round';maskCtx.lineJoin='round';
+ maskCtx.beginPath();const p=a.points[0];
+ if(a.tool==='brush'&&a.points.length===1){maskCtx.arc(p.x,p.y,a.radius,0,Math.PI*2);maskCtx.fill();}
+ else{maskCtx.moveTo(p.x,p.y);for(const q of a.points.slice(1))maskCtx.lineTo(q.x,q.y);
+  if(a.tool==='lasso'){if(a.points.length>=3){maskCtx.closePath();maskCtx.fill();}}
+  else{maskCtx.lineWidth=2*a.radius;maskCtx.stroke();}}
+ maskCtx.restore();
 }
-function applyMaskAction(action){
- const can=ensureMaskCanvas();
- if(!can||!maskCtx)return;
- const sx=can.width/img.naturalWidth,sy=can.height/img.naturalHeight;
- const ctx=maskCtx;
- ctx.save();
- ctx.globalCompositeOperation=action.mode==='restore'?'destination-out':'source-over';
- ctx.fillStyle='#fff';ctx.strokeStyle='#fff';ctx.lineCap='round';ctx.lineJoin='round';
- if(action.tool==='brush'){
-  const pts=action.points||[];
-  const rx=Math.max(1,action.radius*sx),ry=Math.max(1,action.radius*sy);
-  if(pts.length<=1 && pts[0]){
-   ctx.beginPath();ctx.ellipse(pts[0].x*sx,pts[0].y*sy,rx,ry,0,0,Math.PI*2);ctx.fill();
-  }else if(pts.length>1){
-   ctx.lineWidth=Math.max(1,(sx+sy)*action.radius);
-   ctx.beginPath();ctx.moveTo(pts[0].x*sx,pts[0].y*sy);
-   for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x*sx,pts[i].y*sy);
-   ctx.stroke();
-  }
- }else if(action.tool==='lasso' && action.points && action.points.length>=3){
-  ctx.beginPath();ctx.moveTo(action.points[0].x*sx,action.points[0].y*sy);
-  for(let i=1;i<action.points.length;i++)ctx.lineTo(action.points[i].x*sx,action.points[i].y*sy);
-  ctx.closePath();ctx.fill();
- }
- ctx.restore();
-}
-function rebuildMaskCanvas(){
- if(!img||!maskCanvas||!maskCtx)return;
+function rebuildImageMask(){
+ if(!ensureMask())return;
  maskCtx.clearRect(0,0,maskCanvas.width,maskCanvas.height);
- for(const action of maskActions)applyMaskAction(action);
+ for(const action of maskHistory)paintMaskAction(action);
 }
-function resetMaskState(){
- maskActions=[];maskCanvas=null;maskCtx=null;maskCursor=null;
+function hasImageMask(){
+ // Reset leaves an empty mask; subsequent erase/restore operations are kept for undo.
+ for(let i=maskHistory.length-1;i>=0;i--){if(maskHistory[i].tool==='reset')return false;if(maskHistory[i].mode==='erase')return true;}return false;
 }
-function hasMaskEdits(){return maskActions.length>0;}
-function maskEditActive(){return $('maskEdit').checked;}
-function updateMaskButtons(){
- $('maskBrushTool').classList.toggle('active',maskTool==='brush');
- $('maskLassoTool').classList.toggle('active',maskTool==='lasso');
- $('maskEraseMode').classList.toggle('active',maskMode==='erase');
- $('maskRestoreMode').classList.toggle('active',maskMode==='restore');
- $('maskBrushVal').textContent=$('maskBrush').value;
+function editorOpen(){return !$('maskEditorModal').hidden;}
+function editorFit(){
+ if(!img)return;const v=editorView;
+ v.fit=Math.max(.000001,Math.min(Math.max(1,v.w-24)/img.naturalWidth,Math.max(1,v.h-24)/img.naturalHeight));
+ v.scale=v.fit;v.x=(v.w-img.naturalWidth*v.scale)/2;v.y=(v.h-img.naturalHeight*v.scale)/2;
+ editorHover=null;queueEditorDraw();updateEditorControls();
 }
-function pointInsideArtwork(conf,p){
- if(!p||p.u<0||p.u>1||p.v<0||p.v>1)return false;
- if(conf.shape==='rect')return true;
- const nx=(p.x-layoutCanvas.width/2)/(layoutCanvas.width/2),ny=(p.y-layoutCanvas.height/2)/(layoutCanvas.height/2);
- return nx*nx+ny*ny<=1;
+function resizeEditor(first=false){
+ if(!editorOpen()||!img)return;const v=editorView,b=$('maskStage').getBoundingClientRect();
+ const cx=(v.w/2-v.x)/v.scale,cy=(v.h/2-v.y)/v.scale,oldFit=v.fit;
+ v.w=Math.max(1,$('maskStage').clientWidth);v.h=Math.max(1,$('maskStage').clientHeight);v.dpr=Math.min(2,window.devicePixelRatio||1);
+ editorCanvas.width=Math.round(v.w*v.dpr);editorCanvas.height=Math.round(v.h*v.dpr);
+ if(first){editorFit();return;}
+ v.fit=Math.max(.000001,Math.min(Math.max(1,v.w-24)/img.naturalWidth,Math.max(1,v.h-24)/img.naturalHeight));
+ v.scale=clamp(v.scale/oldFit,1,16)*v.fit;v.x=v.w/2-cx*v.scale;v.y=v.h/2-cy*v.scale;
+ queueEditorDraw();updateEditorControls();
 }
-function pointToSource(conf,p){
- if(!img||!pointInsideArtwork(conf,p))return null;
- const place=getPlacement(conf),W=layoutCanvas.width,H=layoutCanvas.height;
- const dx=place.dx/conf.pw*W,dy=place.dy/conf.ph*H,dw=place.dw/conf.pw*W,dh=place.dh/conf.ph*H;
- if(p.x<dx||p.x>dx+dw||p.y<dy||p.y>dy+dh)return null;
- const ux=(p.x-dx)/dw,uy=(p.y-dy)/dh;
- const sx=place.x+ux*place.w,sy=place.y+uy*place.h;
- if(sourceCropShape!=='rect'){
-  const cx=(sourceCrop.x+sourceCrop.w/2)*img.naturalWidth,cy=(sourceCrop.y+sourceCrop.h/2)*img.naturalHeight;
-  const rx=sourceCrop.w*img.naturalWidth/2,ry=sourceCrop.h*img.naturalHeight/2;
-  const ex=(sx-cx)/rx,ey=(sy-cy)/ry;
-  if(ex*ex+ey*ey>1)return null;
+function editorPoint(e){const b=editorCanvas.getBoundingClientRect();return {x:(e.clientX-b.left)*editorView.w/b.width,y:(e.clientY-b.top)*editorView.h/b.height};}
+function editorSource(p){const v=editorView;return {x:(p.x-v.x)/v.scale,y:(p.y-v.y)/v.scale};}
+function editorScreen(p){const v=editorView;return {x:v.x+p.x*v.scale,y:v.y+p.y*v.scale};}
+function insideSource(p){return p.x>=0&&p.x<=img.naturalWidth&&p.y>=0&&p.y<=img.naturalHeight;}
+function editorZoom(factor,p={x:editorView.w/2,y:editorView.h/2}){
+ if(editorDrag)return;const v=editorView,q=editorSource(p),scale=clamp(v.scale*factor,v.fit,v.fit*16);
+ v.scale=scale;v.x=p.x-q.x*scale;v.y=p.y-q.y*scale;editorHover=null;queueEditorDraw();updateEditorControls();
+}
+function updateEditorControls(){
+ for(const [id,active] of [['maskBrushTool',editorTool==='brush'],['maskLassoTool',editorTool==='lasso'],['maskPanTool',editorTool==='pan'],['maskEraseMode',editorMode==='erase'],['maskRestoreMode',editorMode==='restore']]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-pressed',String(active));}
+ $('maskBrushValue').textContent=$('maskBrushSize').value;$('maskBrushSize').disabled=editorTool!=='brush';
+ $('maskZoomLabel').textContent=Math.round(100*editorView.scale/editorView.fit)+'%';
+ $('maskUndo').disabled=!maskHistory.length;$('maskClear').disabled=!hasImageMask();
+ $('maskInstructions').textContent=(editorTool==='pan'?'Drag to move the image.':editorTool==='lasso'?(editorMode==='erase'?'Draw around an unwanted area; release to erase it.':'Draw around a white area; release to restore it.'):(editorMode==='erase'?'Brush over unwanted details.':'Brush over white areas to restore them.'))+' Scroll to zoom; use Pan or hold Space and drag to move.';
+ editorCanvas.style.cursor=(editorTool==='pan'||editorSpace)?(editorDrag?'grabbing':'grab'):'crosshair';
+}
+function queueEditorDraw(){if(!editorFrame)editorFrame=requestAnimationFrame(()=>{editorFrame=0;drawEditor();});}
+function drawEditor(){
+ if(!editorOpen()||!editorPrepared||!img)return;const v=editorView,g=editorCtx;
+ g.setTransform(v.dpr,0,0,v.dpr,0,0);g.clearRect(0,0,v.w,v.h);g.fillStyle='#dce3dd';g.fillRect(0,0,v.w,v.h);
+ const w=img.naturalWidth*v.scale,h=img.naturalHeight*v.scale;
+ g.fillStyle='#fff';g.fillRect(v.x,v.y,w,h);g.filter=editorGray?'grayscale(1)':'none';g.drawImage(editorPrepared.source,v.x,v.y,w,h);g.filter='none';
+ if(maskCanvas)g.drawImage(maskCanvas,v.x,v.y,w,h);
+ const color=editorMode==='restore'?'#176c44':'#b62b32';
+ if(editorDrag&&editorDrag.kind==='lasso'&&editorDrag.action.points.length){
+  const pts=editorDrag.action.points,p=editorScreen(pts[0]);g.save();g.beginPath();g.moveTo(p.x,p.y);for(const q of pts.slice(1)){const a=editorScreen(q);g.lineTo(a.x,a.y);}g.closePath();g.fillStyle=editorMode==='erase'?'rgba(182,43,50,.09)':'rgba(23,108,68,.09)';g.fill();g.strokeStyle=color;g.lineWidth=1.5;g.setLineDash([6,4]);g.stroke();g.restore();
  }
- return {x:clamp(sx,0,img.naturalWidth),y:clamp(sy,0,img.naturalHeight),place,dx,dy,dw,dh};
-}
-function sourceToCanvasPoint(conf,pt){
- const place=getPlacement(conf),W=layoutCanvas.width,H=layoutCanvas.height;
- return {x:(place.dx+(pt.x-place.x)/place.w*place.dw)/conf.pw*W,
-         y:(place.dy+(pt.y-place.y)/place.h*place.dh)/conf.ph*H};
-}
-function brushRadiusFromScreen(conf,place){
- const diameter=Number($('maskBrush').value)||36;
- const scaleX=(place.dw/conf.pw*layoutCanvas.width)/place.w;
- const scaleY=(place.dh/conf.ph*layoutCanvas.height)/place.h;
- const pxPerSource=(Math.abs(scaleX)+Math.abs(scaleY))/2;
- return Math.max(1,diameter/2/Math.max(.0001,pxPerSource));
-}
-function commitMaskAction(action){
- if(!action)return;
- maskActions.push(action);
- ensureMaskCanvas();
- if(maskCanvas&&maskCtx){maskCtx.clearRect(0,0,maskCanvas.width,maskCanvas.height);for(const act of maskActions)applyMaskAction(act);}
- resetGenerated();refresh();
-}
-function initMaskEditing(){
- $('maskEdit').addEventListener('change',()=>{$('maskControls').hidden=!$('maskEdit').checked;maskCursor=null;previewDrag=null;refresh();});
- $('maskBrush').addEventListener('input',updateMaskButtons);
- $('maskBrush').addEventListener('change',updateMaskButtons);
- $('maskBrushTool').addEventListener('click',()=>{maskTool='brush';updateMaskButtons();refresh();});
- $('maskLassoTool').addEventListener('click',()=>{maskTool='lasso';updateMaskButtons();refresh();});
- $('maskEraseMode').addEventListener('click',()=>{maskMode='erase';updateMaskButtons();refresh();});
- $('maskRestoreMode').addEventListener('click',()=>{maskMode='restore';updateMaskButtons();refresh();});
- $('maskUndo').addEventListener('click',()=>{if(!maskActions.length)return;maskActions.pop();ensureMaskCanvas();rebuildMaskCanvas();resetGenerated();refresh();});
- $('maskClear').addEventListener('click',()=>{resetMaskState();resetGenerated();refresh();});
- updateMaskButtons();
-}
-function drawMaskEditorOverlay(conf){
- if(!img||!maskEditActive())return;
- if(maskCursor&&maskTool==='brush'){
-  const pp=sourceToCanvasPoint(conf,maskCursor);
-  const place=getPlacement(conf);
-  const scaleX=(place.dw/conf.pw*layoutCanvas.width)/place.w;
-  const scaleY=(place.dh/conf.ph*layoutCanvas.height)/place.h;
-  const rr=(Number($('maskBrush').value)||36)/2;
-  lctx.save();
-  lctx.beginPath();lctx.ellipse(pp.x,pp.y,rr,rr*(scaleY/Math.max(scaleX,1e-6)),0,0,Math.PI*2);
-  lctx.strokeStyle=maskMode==='erase'?'rgba(180,36,36,.95)':'rgba(34,118,69,.95)';
-  lctx.lineWidth=2;lctx.setLineDash([7,5]);lctx.stroke();
-  lctx.restore();
- }
- if(previewDrag&&previewDrag.kind==='mask-lasso'&&previewDrag.points&&previewDrag.points.length){
-  lctx.save();
-  lctx.strokeStyle=maskMode==='erase'?'rgba(180,36,36,.95)':'rgba(34,118,69,.95)';
-  lctx.fillStyle=maskMode==='erase'?'rgba(180,36,36,.10)':'rgba(34,118,69,.10)';
-  lctx.lineWidth=2;lctx.setLineDash([7,5]);
-  const first=sourceToCanvasPoint(conf,previewDrag.points[0]);
-  lctx.beginPath();lctx.moveTo(first.x,first.y);
-  for(let i=1;i<previewDrag.points.length;i++){
-   const pp=sourceToCanvasPoint(conf,previewDrag.points[i]);
-   lctx.lineTo(pp.x,pp.y);
-  }
-  lctx.stroke();
-  lctx.restore();
+ if(editorHover&&editorTool==='brush'&&!editorSpace&&(!editorDrag||editorDrag.kind!=='pan')){
+  const r=Number($('maskBrushSize').value)/2;g.save();g.beginPath();g.arc(editorHover.x,editorHover.y,r,0,Math.PI*2);g.lineWidth=3;g.strokeStyle='#fff';g.stroke();g.lineWidth=1.5;g.strokeStyle=color;g.stroke();g.restore();
  }
 }
-
+function finishEditorDrag(commit=true){
+ const d=editorDrag;if(!d)return;editorDrag=null;
+ if(d.kind==='brush'){if(commit)maskHistory.push(d.action);else rebuildImageMask();}
+ if(d.kind==='lasso'&&commit&&d.action.points.length>=3){maskHistory.push(d.action);paintMaskAction(d.action);}
+ if(editorCanvas.hasPointerCapture(d.id))try{editorCanvas.releasePointerCapture(d.id);}catch(_){}
+ updateEditorControls();queueEditorDraw();
+}
+function openMaskEditor(){
+ if(!img)return;editorPrepared=tracingImage(traceConfig());editorGray=$('gray').checked;
+ $('maskEditorModal').hidden=false;document.body.classList.add('maskOpen');editorDrag=null;editorHover=null;editorSpace=false;editorTool='brush';editorMode='erase';
+ resizeEditor(true);editorCanvas.focus({preventScroll:true});
+}
+function closeMaskEditor(){
+ if(!editorOpen())return;finishEditorDrag();$('maskEditorModal').hidden=true;document.body.classList.remove('maskOpen');editorSpace=false;editorPrepared=null;editorHover=null;refresh();$('openMaskEditor').focus({preventScroll:true});
+}
+function initMaskEditor(){
+ $('openMaskEditor').addEventListener('click',openMaskEditor);$('maskDone').addEventListener('click',closeMaskEditor);
+ for(const [id,tool] of [['maskBrushTool','brush'],['maskLassoTool','lasso'],['maskPanTool','pan']])$(id).addEventListener('click',()=>{finishEditorDrag();editorTool=tool;editorHover=null;updateEditorControls();queueEditorDraw();});
+ for(const [id,mode] of [['maskEraseMode','erase'],['maskRestoreMode','restore']])$(id).addEventListener('click',()=>{finishEditorDrag();editorMode=mode;if(editorTool==='pan')editorTool='brush';updateEditorControls();queueEditorDraw();});
+ $('maskBrushSize').addEventListener('input',()=>{updateEditorControls();queueEditorDraw();});
+ $('maskZoomIn').addEventListener('click',()=>editorZoom(1.35));$('maskZoomOut').addEventListener('click',()=>editorZoom(1/1.35));$('maskFit').addEventListener('click',()=>{finishEditorDrag();editorFit();});
+ $('maskUndo').addEventListener('click',()=>{finishEditorDrag();if(maskHistory.length){maskHistory.pop();rebuildImageMask();}updateEditorControls();queueEditorDraw();});
+ $('maskClear').addEventListener('click',()=>{finishEditorDrag();if(hasImageMask()){const a={tool:'reset'};maskHistory.push(a);paintMaskAction(a);}updateEditorControls();queueEditorDraw();});
+ editorCanvas.addEventListener('wheel',e=>{e.preventDefault();editorZoom(Math.exp(-e.deltaY*.002),editorPoint(e));},{passive:false});
+ editorCanvas.addEventListener('pointerdown',e=>{
+  if(!img||editorDrag||!(e.button===0||e.button===1))return;e.preventDefault();editorCanvas.focus({preventScroll:true});const p=editorPoint(e),q=editorSource(p);editorHover=p;
+  if(editorTool==='pan'||editorSpace||e.button===1){editorDrag={kind:'pan',id:e.pointerId,start:p,x:editorView.x,y:editorView.y};}
+  else{if(!insideSource(q)&&editorTool!=='lasso')return;const action={tool:editorTool,mode:editorMode,points:[q],radius:Number($('maskBrushSize').value)/2/editorView.scale};editorDrag={kind:editorTool,id:e.pointerId,action};if(editorTool==='brush')paintMaskAction(action);}
+  editorCanvas.setPointerCapture(e.pointerId);updateEditorControls();queueEditorDraw();
+ });
+ function moveEditor(e){
+  const p=editorPoint(e);editorHover=p;const d=editorDrag;
+  if(d&&d.id===e.pointerId){
+   if(d.kind==='pan'){editorView.x=d.x+p.x-d.start.x;editorView.y=d.y+p.y-d.start.y;}
+   else{const q=editorSource(p),pts=d.action.points,last=pts[pts.length-1];
+    if(Math.hypot(q.x-last.x,q.y-last.y)*editorView.scale>=.7){pts.push(q);if(d.kind==='brush')paintMaskAction({...d.action,points:[last,q]});}}
+  }queueEditorDraw();
+ }
+ editorCanvas.addEventListener('pointermove',moveEditor);
+ editorCanvas.addEventListener('pointerup',e=>{if(editorDrag&&editorDrag.id===e.pointerId){moveEditor(e);finishEditorDrag(true);}});
+ for(const ev of ['pointercancel','lostpointercapture'])editorCanvas.addEventListener(ev,e=>{if(editorDrag&&editorDrag.id===e.pointerId)finishEditorDrag(false);});
+ editorCanvas.addEventListener('pointerleave',()=>{editorHover=null;queueEditorDraw();});
+ document.addEventListener('keydown',e=>{if(!editorOpen())return;if(e.key==='Escape'){e.preventDefault();closeMaskEditor();}else if(e.code==='Space'&&e.target===editorCanvas){e.preventDefault();editorSpace=true;updateEditorControls();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('maskUndo').click();}},true);
+ document.addEventListener('keyup',e=>{if(editorOpen()&&e.code==='Space'){editorSpace=false;updateEditorControls();}});
+ window.addEventListener('blur',()=>{if(editorOpen()){editorSpace=false;finishEditorDrag(false);updateEditorControls();}});
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(editorOpen())resizeEditor();}).observe($('maskStage'));else window.addEventListener('resize',()=>resizeEditor());
+}
 function paintPlaced(context,conf,place,x,y,W,H){
  // Source selection's ellipse is transformed with the photo. It is distinct
  // from the finished artwork boundary, which is controlled separately.
@@ -782,12 +782,10 @@ function paintPlaced(context,conf,place,x,y,W,H){
  const prepared=tracingImage(conf.trace);
  const sx=prepared.width/img.naturalWidth,sy=prepared.height/img.naturalHeight;
  context.drawImage(prepared.source,place.x*sx,place.y*sy,place.w*sx,place.h*sy,dx,dy,dw,dh);
- if(img&&maskActions.length){
-  ensureMaskCanvas();
-  if(maskCanvas){
-   const ms=maskScale();
-   context.drawImage(maskCanvas,place.x*ms.x,place.y*ms.y,place.w*ms.x,place.h*ms.y,dx,dy,dw,dh);
-  }
+ // Composite the mask AFTER the tracing transformation, using the identical source crop.
+ if(maskCanvas&&hasImageMask()){
+  const mx=maskCanvas.width/img.naturalWidth,my=maskCanvas.height/img.naturalHeight;
+  context.drawImage(maskCanvas,place.x*mx,place.y*my,place.w*mx,place.h*my,dx,dy,dw,dh);
  }
  context.restore();
 }
@@ -929,7 +927,6 @@ function drawLayout(conf){layoutCanvas.style.maxWidth='100%';let can=layoutCanva
   }
   lctx.restore();
  }
- drawMaskEditorOverlay(conf);
 
 }
 function colName(n){let s='';do{s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)-1}while(n>=0);return s}
@@ -980,7 +977,7 @@ function renderTileChoices(conf){
  $('selectionSummary').textContent=`${n} of ${total} sheets selected. `+(selectionMode==='image'?'Auto: tiles intersecting the photo.':'Selections are manual or include all pages.')+(n<total?' Omitted tiles will not be in the PDF.':'');
  $('nPages').textContent=`${n} / ${total}`;
 }
-function refresh(){resetGenerated();$('zoomReadout').textContent=img?'Scale '+zoom.toFixed(2)+'× · pinch or wheel to zoom':'Load a photo to zoom';const m=$('message');m.className='';try{const conf=config();$('nPages').textContent=conf.cols*conf.rows;$('nLayout').textContent=conf.cols+' × '+conf.rows;
+function refresh(){resetGenerated();$('openMaskEditor').disabled=!img;$('maskSummary').textContent=hasImageMask()?'Mask applied to preview and printed sheets. Reopen to edit.':'Erase unwanted areas in a separate, zoomable workspace.';$('zoomReadout').textContent=img?'Scale '+zoom.toFixed(2)+'× · pinch or wheel to zoom':'Load a photo to zoom';const m=$('message');m.className='';try{const conf=config();$('nPages').textContent=conf.cols*conf.rows;$('nLayout').textContent=conf.cols+' × '+conf.rows;
  const place=img?getPlacement(conf):null;
  syncTileSelection(conf,place);
  $('dpi').textContent=place?String(Math.round(Math.min(place.w/place.dw,place.h/place.dh))):'—';
@@ -992,7 +989,7 @@ function refresh(){resetGenerated();$('zoomReadout').textContent=img?'Scale '+zo
  $('cropSummary').textContent=(sourceCrop.w>.999999&&sourceCrop.h>.999999)?'Source crop: entire original photo.':`Source crop: ${sourceCropShape==='rect'?'rectangle':sourceCropShape} · ${Math.round(100*sourceCrop.w)}% width × ${Math.round(100*sourceCrop.h)}% height. Restore whole source to undo.`;
  $('cropActions').hidden=true;$('cropShapeBar').hidden=viewMode!=='crop';$('applyCrop').disabled=true;
  for(const name of ['position','crop','tiles']){const btn=$('mode'+name[0].toUpperCase()+name.slice(1));btn.classList.toggle('active',viewMode===name);btn.setAttribute('aria-pressed',String(viewMode===name));}
- $('previewHint').textContent=viewMode==='crop'?'Drag over the image to choose a crop. Release to apply it.':maskEditActive()?(maskTool==='brush'?(maskMode==='erase'?'Brush across areas to ignore.':'Brush over white areas to restore them.'):(maskMode==='erase'?'Draw a lasso around an area to erase it.':'Draw a lasso around an area to restore it.')):'Tap a page to select/deselect · drag photo to reposition · pinch to zoom';
+ $('previewHint').textContent=viewMode==='crop'?'Drag over the image to choose a crop. Release to apply it.':'Tap a page to select/deselect · drag photo to reposition · pinch to zoom';
  if(place){
   const cropping=mode==='cover';
   const cutoff=(1-place.w*place.h/(sourceCrop.w*sourceCrop.h*img.naturalWidth*img.naturalHeight))*100;
@@ -1034,7 +1031,7 @@ let imageLoadSeq=0;
 function showFileError(text){const m=$('message');m.textContent=text;m.className='error';m.dataset.error='yes';}
 function validImageFile(file){return file && (file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|avif|tiff?)$/i.test(file.name||''));}
 function loadImageFile(file,source='file'){
- if(!file)return;
+ if(!file)return;if(editorOpen())closeMaskEditor();
  if(!validImageFile(file)){showFileError('Please use an image file (such as JPG, PNG, or WebP).');return;}
  const seq=++imageLoadSeq;
  const url=URL.createObjectURL(file);
@@ -1042,7 +1039,7 @@ function loadImageFile(file,source='file'){
  photo.onload=()=>{
    URL.revokeObjectURL(url);
    if(seq!==imageLoadSeq)return; // Ignore any older file that finished loading late.
-   img=photo;traceCache=null;resetMaskState();
+   img=photo;traceCache=null;resetImageMask();
    fileStem=source==='paste'?'pasted-reference':(file.name||'art-reference').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,40)||'art-reference';
    sourceCrop={x:0,y:0,w:1,h:1};sourceCropShape='rect';selectedAreaClip=null;cropDraft=null;cropDraftShape='rect';viewMode='position';resetPosition();selectionMode='image';selectionLayout='';
    refresh();
@@ -1195,7 +1192,7 @@ function arrowDelta(key,step){
  return key==='ArrowLeft'?[-step,0]:key==='ArrowRight'?[step,0]:key==='ArrowUp'?[0,-step]:[0,step];
 }
 document.addEventListener('keydown',e=>{
- if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!img||viewMode!=='position'||maskEditActive()||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(editorOpen()||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)||!img||viewMode!=='position'||e.altKey||e.ctrlKey||e.metaKey)return;
  const t=e.target;
  if(t && (t.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(t.tagName)||t.closest('[role="slider"]')))return;
  e.preventDefault();const [x,y]=arrowDelta(e.key,e.shiftKey?.2:.02);nudgeArtwork(x,y);
@@ -1281,26 +1278,10 @@ function zoomAt(e,delta){
  }
  zoom=newZoom;$('zoom').value=String(zoom);refresh();
 }
-layoutCanvas.addEventListener('wheel',e=>{if(!img||viewMode!=='position'||maskEditActive())return;e.preventDefault();zoomAt(e,e.deltaY);},{passive:false});
-layoutCanvas.addEventListener('pointerleave',()=>{if(maskCursor){maskCursor=null;if(maskEditActive())refresh();}});
+layoutCanvas.addEventListener('wheel',e=>{if(!img||viewMode!=='position')return;e.preventDefault();zoomAt(e,e.deltaY);},{passive:false});
 layoutCanvas.addEventListener('pointerdown',e=>{
  if(!img||viewMode==='tiles')return;
  const p=cursorPoint(e);let conf;try{conf=config()}catch(_){return;}
- if(maskEditActive()){
-  const hit=pointToSource(conf,p);if(!hit)return;
-  maskCursor={x:hit.x,y:hit.y};
-  if(maskTool==='brush'){
-   const action={tool:'brush',mode:maskMode,radius:brushRadiusFromScreen(conf,hit.place),points:[{x:hit.x,y:hit.y}]};
-   applyMaskAction(action);
-   previewDrag={id:e.pointerId,kind:'mask-brush',action};
-   refresh();
-  }else{
-   previewDrag={id:e.pointerId,kind:'mask-lasso',mode:maskMode,points:[{x:hit.x,y:hit.y}]};
-   refresh();
-  }
-  layoutCanvas.setPointerCapture(e.pointerId);
-  return;
- }
  if(viewMode==='crop'){
   const b=imageCropBounds();
   if(p.x<b.x||p.x>b.x+b.w||p.y<b.y||p.y>b.y+b.h)return;
@@ -1319,33 +1300,9 @@ layoutCanvas.addEventListener('pointerdown',e=>{
  layoutCanvas.setPointerCapture(e.pointerId);
 });
 layoutCanvas.addEventListener('pointermove',e=>{
+ if(!previewDrag||previewDrag.id!==e.pointerId)return;
  let conf;try{conf=config()}catch(_){return;}
- const p=cursorPoint(e);
- if(maskEditActive()&&img){
-  const hit=pointToSource(conf,p);
-  maskCursor=hit?{x:hit.x,y:hit.y}:null;
- }
- if(!previewDrag||previewDrag.id!==e.pointerId){
-  if(maskEditActive()&&img)refresh();
-  return;
- }
- const d=previewDrag;
- if(d.kind==='mask-brush'){
-  const hit=pointToSource(conf,p);if(!hit)return;
-  const pts=d.action.points,prev=pts[pts.length-1];
-  if(Math.hypot(hit.x-prev.x,hit.y-prev.y)<1)return;
-  const segment={tool:'brush',mode:d.action.mode,radius:d.action.radius,points:[{x:prev.x,y:prev.y},{x:hit.x,y:hit.y}]};
-  pts.push({x:hit.x,y:hit.y});
-  applyMaskAction(segment);maskCursor={x:hit.x,y:hit.y};resetGenerated();refresh();
-  return;
- }
- if(d.kind==='mask-lasso'){
-  const hit=pointToSource(conf,p);if(!hit)return;
-  const pts=d.points,prev=pts[pts.length-1];
-  if(Math.hypot(hit.x-prev.x,hit.y-prev.y)<6)return;
-  pts.push({x:hit.x,y:hit.y});maskCursor={x:hit.x,y:hit.y};refresh();
-  return;
- }
+ const p=cursorPoint(e),d=previewDrag;
  if(d.kind==='pending-position'){
   if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<9)return;
   selectedAreaClip=null;enablePrecisePlacement(conf);
@@ -1406,19 +1363,6 @@ layoutCanvas.addEventListener('pointermove',e=>{
  refresh();
 });
 for(const en of ['pointerup','pointercancel','lostpointercapture'])layoutCanvas.addEventListener(en,(event)=>{
- if(previewDrag&&event.pointerId===previewDrag.id&&previewDrag.kind==='mask-brush'){
-  const action=previewDrag.action;
-  if(action&&action.points&&action.points.length)maskActions.push(action);
-  previewDrag=null;resetGenerated();refresh();
-  return;
- }
- if(previewDrag&&event.pointerId===previewDrag.id&&previewDrag.kind==='mask-lasso'){
-  const pts=previewDrag.points||[];
-  if(pts.length>=3){commitMaskAction({tool:'lasso',mode:previewDrag.mode,points:pts});}
-  else {refresh();}
-  previewDrag=null;
-  return;
- }
  if(en==='pointerup'&&previewDrag&&previewDrag.kind==='pending-position'&&event.pointerId===previewDrag.id){
   const p=cursorPoint(event);let conf;try{conf=config()}catch(_){conf=null}
   if(conf&&p.u>=0&&p.u<=1&&p.v>=0&&p.v<=1){
@@ -1939,7 +1883,7 @@ $('resetCrop').addEventListener('click',()=>{sourceCrop={x:0,y:0,w:1,h:1};source
 $('showSheetGuides').addEventListener('change',()=>refresh());
 $('showCenterGuides').addEventListener('change',()=>refresh());
 $('rotateArtwork').addEventListener('click',()=>{if($('shape').value==='circle')return;const w=$('w').value; $('w').value=$('h').value;$('h').value=w;setCustom();resetPosition();refresh();});
-initTracing();initMaskEditing();rebuildPresets(7);refresh();
+initTracing();initMaskEditor();rebuildPresets(7);refresh();
 </script>
 <script>
 // Offline capability: only report ready after the main page is in cache.
